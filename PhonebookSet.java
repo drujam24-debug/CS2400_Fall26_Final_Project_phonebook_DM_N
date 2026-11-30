@@ -119,6 +119,7 @@ public class PhonebookSet {
     public static void main(String[] args) {
         Scanner scnr = new Scanner(System.in);
         boolean running = true;
+        int input;
 
         //the some of the min requirements that are to be tested
         //MIGHT BE ALL NOT SURE
@@ -129,6 +130,16 @@ public class PhonebookSet {
             System.out.println("4. Edit a contact by ID.");
             System.out.println("5. Delete a contact by ID.");
             System.out.println("6. Edit a contact by ID.");
+            System.out.println("7. End the program.");
+
+            input = scnr.nextInt();
+
+            //need if statements that scan input then call the needed methods to answer their request
+            if (input == 7){
+                running = false;
+            }
         }
+
+        scnr.close();
     }
 }
