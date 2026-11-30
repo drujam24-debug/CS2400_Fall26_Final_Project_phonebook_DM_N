@@ -1,10 +1,13 @@
-1000:Alice Amith|(555) 010-4567|alicAA@gmail.com
+1000:Alice Amith|(555) 010-1000|alicAA@example.com
 1001:Jordan Lee|(555) 010-1001|jordan.lee@example.com
-1002:Priya Patel|(555) 010-1002, (555) 010-2002|priya.patel@example.com
+1001:JL|(555) 010-1001|jordan.lee@example.com
+1001:LLJ|(555) 017-1661|LL.J@example.com
+1002:Priya Patel|(555) 010-1002,(555) 010-2002|priya.patel@example.com
+1010:Priya P|(555) 010-1002|priya.patel@example.com
 1003:Dexter Morgan|(555) 010-1003|
 1004:Sam Rivera|(555) 010-1004|sam.rivera@example.com
-1005:Taylor Brooks|(555) 010-1005, (555) 010-2005|
+1005:Taylor Brooks|(555) 010-1005,(555) 010-2005|
 1006:Casey Nguyen|(555) 010-1006|casey.nguyen@example.com
 1007:Riley Thompson|(555) 010-1007|
 1008:Jamie Okafor|(555) 010-1008|jamie.okafor@example.com
-1009:Alex Kim|(555) 010-1009, (555) 010-2009|alex.kim@example.com
+1009:Alex Kim|(555) 010-1009,(555) 010-2009|alex.kim@example.com
