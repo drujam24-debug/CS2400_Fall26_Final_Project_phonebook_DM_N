@@ -25,6 +25,10 @@ public class PhonebookTest {
                                  Arrays.asList("5550100", "5550101"), "same@example.com")) {
             throw new AssertionError("Matching phone numbers should identify an existing contact.");
         }
+        if (!phonebook.removeContract(42) || phonebook.phonebook.containsKey(42)
+                || phonebook.removeContract(42)) {
+            throw new AssertionError("A contact should be removed once, and a missing ID should fail.");
+        }
 
         PhonebookSet loaded = new PhonebookSet();
         if (loaded.loadContactsFromFile("input.txt") != 12

@@ -100,6 +100,21 @@ public class PhonebookSet {
         return added;
     }
 
+    public boolean removeContact(int IDTarget){
+        if (phonebook.isEmpty()){
+            System.out.println("No contacts are present in the phonebook to remove.");
+            return false;
+        }
+
+        if (!phonebook.containsKey(IDTarget)){
+            System.out.println("This contact ID isn't present in the phonebook, please type in a valid contact ID.");
+            return false;
+        }
+
+        phonebook.remove(IDTarget);
+        return true;
+    }
+
     // CLI MENU FOR GRADER
     public static void main(String[] args) {
         Scanner scnr = new Scanner(System.in);
