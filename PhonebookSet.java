@@ -1,14 +1,113 @@
+import java.util.ArrayList;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Scanner;
+import java.util.Set;
 
 public class PhonebookSet {
+    HashMap<Integer, Node> phonebook = new HashMap<>();
+
+    public boolean addContact(int id, String name, List<String> phoneNumbers, String email) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Contact name must not be blank.");
+        }
+        if (phoneNumbers == null || phoneNumbers.isEmpty()) {
+            throw new IllegalArgumentException("At least one phone number is required.");
+        }
+        if (phoneNumbers.stream().anyMatch(phone -> phone == null || phone.isBlank())) {
+            throw new IllegalArgumentException("Phone numbers must not be blank.");
+        }
+
+        if (phonebook.containsKey(id)) {
+            Node existing = phonebook.get(id);
+            if (samePhoneNumbers(existing.getPhoneNumbers(), phoneNumbers)) {
+                return false; // Same ID and same numbers: already in the phonebook.
+            }
+
+            // Same ID but different numbers: assign a new, unused ID.
+            int newId = 1;
+            while (phonebook.containsKey(newId)) {
+                newId++;
+            }
+            id = newId;
+        }
+
+
+        Node contact = new Node(id, name, new ArrayList<>(phoneNumbers),
+                                email == null ? "" : email, "", "");
+        phonebook.put(id, contact);
+        return true;
+    }
+
+    private boolean samePhoneNumbers(List<String> first, List<String> second) {
+        return normalizedPhones(first).equals(normalizedPhones(second));
+    }
+
+    private Set<String> normalizedPhones(List<String> phoneNumbers) {
+        Set<String> normalized = new HashSet<>();
+        for (String phone : phoneNumbers) {
+            normalized.add(phone.replaceAll("\\D", ""));
+        }
+        return normalized;
+    }
+
+    public int loadContactsFromFile(String fileName) throws FileNotFoundException {
+        int added = 0;
+        int lineNumber = 0;
+
+        try (Scanner input = new Scanner(new File(fileName))) {
+            while (input.hasNextLine()) {
+                String line = input.nextLine().trim();
+                lineNumber++;
+                if (line.isEmpty()) {
+                    continue;
+                }
+
+                String[] idAndContact = line.split(":", 2);
+                if (idAndContact.length != 2) {
+                    throw new IllegalArgumentException("Invalid contact format on line " + lineNumber);
+                }
+                String[] fields = idAndContact[1].split("\\|", -1);
+                if (fields.length != 3) {
+                    throw new IllegalArgumentException("Invalid contact format on line " + lineNumber);
+                }
+
+                int id;
+                try {
+                    id = Integer.parseInt(idAndContact[0].trim());
+                } catch (NumberFormatException exception) {
+                    throw new IllegalArgumentException("Invalid contact ID on line " + lineNumber, exception);
+                }
+
+                List<String> phoneNumbers = new ArrayList<>();
+                if (!fields[1].isBlank()) {
+                    for (String phone : fields[1].split(",")) {
+                        phoneNumbers.add(phone.trim());
+                    }
+                }
+
+                if (addContact(id, fields[0].trim(), phoneNumbers, fields[2].trim())) {
+                    added++;
+                } else {
+                    System.err.println("Skipping duplicate contact ID " + id + " on line " + lineNumber);
+                }
+            }
+        }
+
+        return added;
+    }
+
     // CLI MENU FOR GRADER
     public static void main(String[] args) {
-        Scanner scnr = new Scanner (System.in);
+        Scanner scnr = new Scanner(System.in);
         boolean running = true;
 
         //the some of the min requirements that are to be tested
         //MIGHT BE ALL NOT SURE
-        while (running){
+        while (running) {
             System.out.println("\n1. Add a contact with a unique ID, name, at least one phone number, and optional email.");
             System.out.println("2. View one contact.");
             System.out.println("3. List all contacts.");
