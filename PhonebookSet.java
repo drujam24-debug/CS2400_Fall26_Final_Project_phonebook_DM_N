@@ -9,6 +9,7 @@ import java.util.Set;
 
 public class PhonebookSet {
     HashMap<Integer, Node> phonebook = new HashMap<>();
+    private int added;
 
     public boolean addContact(int id, String name, List<String> phoneNumbers, String email) {
         if (name == null || name.isBlank()) {
@@ -55,7 +56,6 @@ public class PhonebookSet {
     }
 
     public int loadContactsFromFile(String fileName) throws FileNotFoundException {
-        int added = 0;
         int lineNumber = 0;
 
         try (Scanner input = new Scanner(new File(fileName))) {
@@ -116,15 +116,15 @@ public class PhonebookSet {
     }
 
     // CLI MENU FOR GRADER
-    public static void main(String[] args) {
+    public void main(String[] args) {
         Scanner scnr = new Scanner(System.in);
         boolean running = true;
-        int input;
+        int inputUser;
 
         //the some of the min requirements that are to be tested
         //MIGHT BE ALL NOT SURE
         while (running) {
-            System.out.println("\n1. Add a contact with a unique ID, name, at least one phone number, and optional email.");
+            System.out.println("\n1. Adds a synthetic contact with a unique ID, name, at least one phone number, and optional email.\n There are 13 possible contacts that can be added.");
             System.out.println("2. View one contact.");
             System.out.println("3. List all contacts.");
             System.out.println("4. Edit a contact by ID.");
@@ -132,10 +132,13 @@ public class PhonebookSet {
             System.out.println("6. Edit a contact by ID.");
             System.out.println("7. End the program.");
 
-            input = scnr.nextInt();
+            inputUser = scnr.nextInt();
 
             //need if statements that scan input then call the needed methods to answer their request
-            if (input == 7){
+            if (inputUser == 1){
+                phonebook.loadContactsFromFile("input.txt");
+            }
+            if (inputUser == 7){
                 running = false;
             }
         }
