@@ -9,7 +9,6 @@ import java.util.Set;
 
 public class PhonebookSet {
     HashMap<Integer, Node> phonebook = new HashMap<>();
-    private int added;
 
     public boolean addContact(int id, String name, List<String> phoneNumbers, String email) {
         if (name == null || name.isBlank()) {
@@ -57,6 +56,7 @@ public class PhonebookSet {
 
     public int loadContactsFromFile(String fileName) throws FileNotFoundException {
         int lineNumber = 0;
+        int added = 0;
 
         try (Scanner input = new Scanner(new File(fileName))) {
             while (input.hasNextLine()) {
@@ -91,6 +91,7 @@ public class PhonebookSet {
 
                 if (addContact(id, fields[0].trim(), phoneNumbers, fields[2].trim())) {
                     added++;
+                    break; //so only add one successful contact
                 } else {
                     System.err.println("Skipping duplicate contact ID " + id + " on line " + lineNumber);
                 }
@@ -116,28 +117,42 @@ public class PhonebookSet {
     }
 
     // CLI MENU FOR GRADER
-    public void main(String[] args) {
+    public static void main(String[] args) throws FileNotFoundException {
+        PhonebookSet phonebook = new PhonebookSet();
         Scanner scnr = new Scanner(System.in);
         boolean running = true;
         int inputUser;
+        int numberOfAddedContact;
+        int numberOfAvaiableContactsToAdd = 13;
 
         //the some of the min requirements that are to be tested
         //MIGHT BE ALL NOT SURE
         while (running) {
-            System.out.println("\n1. Adds a synthetic contact with a unique ID, name, at least one phone number, and optional email.\n There are 13 possible contacts that can be added.");
+            System.out.println("\n1. Adds a synthetic contact with a unique ID, name, at least one phone number, and optional email.\n There are " + numberOfAvaiableContactsToAdd + " possible contacts that can be added.");
             System.out.println("2. View one contact.");
             System.out.println("3. List all contacts.");
             System.out.println("4. Edit a contact by ID.");
             System.out.println("5. Delete a contact by ID.");
             System.out.println("6. Edit a contact by ID.");
             System.out.println("7. End the program.");
+            System.out.println();
 
             inputUser = scnr.nextInt();
 
             //need if statements that scan input then call the needed methods to answer their request
-            if (inputUser == 1){
-                phonebook.loadContactsFromFile("input.txt");
+            if (inputUser == 1 && numberOfAvaiableContactsToAdd != 0){
+                numberOfAddedContact = phonebook.loadContactsFromFile("input.txt");
+
+                if (numberOfAddedContact == 1){
+                    numberOfAvaiableContactsToAdd--;
+                    System.out.println(numberOfAddedContact + " contact has been added.");
+                }
+    
             }
+            else if (inputUser == 1 && numberOfAvaiableContactsToAdd == 0){
+                System.out.println("There are no longer any other avaiable contacts to add from the possible samples.");
+            }
+
             if (inputUser == 7){
                 running = false;
             }
