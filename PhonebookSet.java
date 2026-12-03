@@ -1,3 +1,4 @@
+
 import java.util.ArrayList;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -8,153 +9,307 @@ import java.util.Scanner;
 import java.util.Set;
 
 public class PhonebookSet {
+
+    // KEPT: Original contact storage.
     HashMap<Integer, Node> phonebook = new HashMap<>();
 
+    // ADDED: Tracks the next contact to load.
+    private int nextContactLine = 0;
+
+    // ADDED: Tracks remaining synthetic contacts.
+    private int numberOfAvailableContacts = 12;
+
+    // KEPT: Original addContact method.
     public boolean addContact(int id, String name, List<String> phoneNumbers, String email) {
+
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Contact name must not be blank.");
         }
+
         if (phoneNumbers == null || phoneNumbers.isEmpty()) {
             throw new IllegalArgumentException("At least one phone number is required.");
         }
+
         if (phoneNumbers.stream().anyMatch(phone -> phone == null || phone.isBlank())) {
             throw new IllegalArgumentException("Phone numbers must not be blank.");
         }
 
+        // KEPT: Checks for duplicate IDs and phone numbers.
         if (phonebook.containsKey(id)) {
+
             Node existing = phonebook.get(id);
+
             if (samePhoneNumbers(existing.getPhoneNumbers(), phoneNumbers)) {
-                return false; // Same ID and same numbers: already in the phonebook.
+                return false;
             }
 
-            // Same ID but different numbers: assign a new, unused ID.
+            // KEPT: Assigns a new ID when the requested ID already exists.
             int newId = 1;
+
             while (phonebook.containsKey(newId)) {
                 newId++;
             }
+
             id = newId;
         }
 
+        Node contact = new Node(
+            id,
+            name,
+            new ArrayList<>(phoneNumbers),
+            email == null ? "" : email,
+            "",
+            ""
+        );
 
-        Node contact = new Node(id, name, new ArrayList<>(phoneNumbers),
-                                email == null ? "" : email, "", "");
         phonebook.put(id, contact);
+
         return true;
     }
 
+    // KEPT: Compares normalized phone numbers.
     private boolean samePhoneNumbers(List<String> first, List<String> second) {
         return normalizedPhones(first).equals(normalizedPhones(second));
     }
 
+    // KEPT: Removes formatting from phone numbers.
     private Set<String> normalizedPhones(List<String> phoneNumbers) {
+
         Set<String> normalized = new HashSet<>();
+
         for (String phone : phoneNumbers) {
             normalized.add(phone.replaceAll("\\D", ""));
         }
+
         return normalized;
     }
 
+    // CHANGED: Loads one valid contact per call.
     public int loadContactsFromFile(String fileName) throws FileNotFoundException {
+
         int lineNumber = 0;
-        int added = 0;
 
         try (Scanner input = new Scanner(new File(fileName))) {
+
             while (input.hasNextLine()) {
+
                 String line = input.nextLine().trim();
                 lineNumber++;
+
+                // ADDED: Skips previously processed lines.
+                if (lineNumber <= nextContactLine) {
+                    continue;
+                }
+
+                // ADDED: Remembers the current file position.
+                nextContactLine = lineNumber;
+
                 if (line.isEmpty()) {
                     continue;
                 }
 
+                // KEPT: Separates the contact ID from its information.
                 String[] idAndContact = line.split(":", 2);
+
                 if (idAndContact.length != 2) {
-                    throw new IllegalArgumentException("Invalid contact format on line " + lineNumber);
+                    throw new IllegalArgumentException(
+                        "Invalid contact format on line " + lineNumber
+                    );
                 }
+
                 String[] fields = idAndContact[1].split("\\|", -1);
+
                 if (fields.length != 3) {
-                    throw new IllegalArgumentException("Invalid contact format on line " + lineNumber);
+                    throw new IllegalArgumentException(
+                        "Invalid contact format on line " + lineNumber
+                    );
                 }
 
                 int id;
+
                 try {
                     id = Integer.parseInt(idAndContact[0].trim());
                 } catch (NumberFormatException exception) {
-                    throw new IllegalArgumentException("Invalid contact ID on line " + lineNumber, exception);
+                    throw new IllegalArgumentException(
+                        "Invalid contact ID on line " + lineNumber,
+                        exception
+                    );
                 }
 
+                // KEPT: Supports multiple phone numbers.
                 List<String> phoneNumbers = new ArrayList<>();
+
                 if (!fields[1].isBlank()) {
                     for (String phone : fields[1].split(",")) {
                         phoneNumbers.add(phone.trim());
                     }
                 }
 
-                if (addContact(id, fields[0].trim(), phoneNumbers, fields[2].trim())) {
-                    added++;
-                    break; //so only add one successful contact
+                // CHANGED: Stops after successfully adding one contact.
+                if (addContact(
+                    id,
+                    fields[0].trim(),
+                    phoneNumbers,
+                    fields[2].trim()
+                )) {
+
+                    return 1;
+
                 } else {
-                    System.err.println("Skipping duplicate contact ID " + id + " on line " + lineNumber);
+
+                    System.out.println(
+                        "Skipping duplicate contact on line " + lineNumber
+                    );
                 }
             }
         }
 
-        return added;
+        return 0;
     }
 
-    public boolean removeContact(int IDTarget){
-        if (phonebook.isEmpty()){
+    // KEPT: Original contact deletion method.
+    public boolean removeContact(int IDTarget) {
+
+        if (phonebook.isEmpty()) {
             System.out.println("No contacts are present in the phonebook to remove.");
             return false;
         }
 
-        if (!phonebook.containsKey(IDTarget)){
-            System.out.println("This contact ID isn't present in the phonebook, please type in a valid contact ID.");
+        if (!phonebook.containsKey(IDTarget)) {
+            System.out.println("This contact ID isn't present in the phonebook.");
             return false;
         }
 
         phonebook.remove(IDTarget);
+
         return true;
     }
 
-    // CLI MENU FOR GRADER
+    // CHANGED: Updated menu and input validation.
     public static void main(String[] args) throws FileNotFoundException {
+
         PhonebookSet phonebook = new PhonebookSet();
+
         Scanner scnr = new Scanner(System.in);
+
         boolean running = true;
+
         int inputUser;
         int numberOfAddedContact;
-        int numberOfAvaiableContactsToAdd = 13;
 
-        //the some of the min requirements that are to be tested
-        //MIGHT BE ALL NOT SURE
         while (running) {
-            System.out.println("\n1. Adds a synthetic contact with a unique ID, name, at least one phone number, and optional email.\n There are " + numberOfAvaiableContactsToAdd + " possible contacts that can be added.");
+
+            System.out.println("\n===== PHONEBOOK MENU =====");
+
+            System.out.println(
+                "1. Add a synthetic contact (" +
+                phonebook.numberOfAvailableContacts +
+                " remaining)"
+            );
+
             System.out.println("2. View one contact.");
             System.out.println("3. List all contacts.");
             System.out.println("4. Edit a contact by ID.");
             System.out.println("5. Delete a contact by ID.");
-            System.out.println("6. Edit a contact by ID.");
-            System.out.println("7. End the program.");
-            System.out.println();
+            System.out.println("6. Search contacts.");
+            System.out.println("7. Sort contacts.");
+            System.out.println("8. Save contacts.");
+            System.out.println("9. Load contacts.");
+            System.out.println("0. Exit");
+
+            System.out.print("Choose an option: ");
+
+            // ADDED: Validates menu input.
+            if (!scnr.hasNextInt()) {
+                System.out.println("Please enter a valid menu number.");
+                scnr.nextLine();
+                continue;
+            }
 
             inputUser = scnr.nextInt();
 
-            //need if statements that scan input then call the needed methods to answer their request
-            if (inputUser == 1 && numberOfAvaiableContactsToAdd != 0){
-                numberOfAddedContact = phonebook.loadContactsFromFile("input.txt");
+            switch (inputUser) {
 
-                if (numberOfAddedContact == 1){
-                    numberOfAvaiableContactsToAdd--;
-                    System.out.println(numberOfAddedContact + " contact has been added.");
-                }
-    
-            }
-            else if (inputUser == 1 && numberOfAvaiableContactsToAdd == 0){
-                System.out.println("There are no longer any other avaiable contacts to add from the possible samples.");
-            }
+                case 0:
+                    running = false;
+                    System.out.println("Exiting phonebook.");
+                    break;
 
-            if (inputUser == 7){
-                running = false;
+                case 1:
+
+                    // CHANGED: Adds one synthetic contact per selection.
+                    if (phonebook.numberOfAvailableContacts > 0) {
+
+                        numberOfAddedContact =
+                            phonebook.loadContactsFromFile("input.txt");
+
+                        if (numberOfAddedContact == 1) {
+
+                            phonebook.numberOfAvailableContacts--;
+
+                            System.out.println("1 contact has been added.");
+
+                        } else {
+
+                            phonebook.numberOfAvailableContacts = 0;
+
+                            System.out.println("There are no more contacts to load.");
+                        }
+
+                    } else {
+
+                        System.out.println("There are no more synthetic contacts available.");
+                    }
+
+                    break;
+
+                case 2:
+                    System.out.println("View contact has not been implemented yet.");
+                    break;
+
+                case 3:
+                    System.out.println("List contacts has not been implemented yet.");
+                    break;
+
+                case 4:
+                    System.out.println("Edit contact has not been implemented yet.");
+                    break;
+
+                case 5:
+                    System.out.print("Enter the contact ID to delete: ");
+
+                    if (scnr.hasNextInt()) {
+                        int id = scnr.nextInt();
+
+                        if (phonebook.removeContact(id)) {
+                            System.out.println("Contact deleted successfully.");
+                        }
+                    } else {
+                        System.out.println("Invalid ID.");
+                        scnr.nextLine();
+                    }
+
+                    break;
+
+                case 6:
+                    System.out.println("Search has not been implemented yet.");
+                    break;
+
+                case 7:
+                    System.out.println("Sorting has not been implemented yet.");
+                    break;
+
+                case 8:
+                    System.out.println("Saving has not been implemented yet.");
+                    break;
+
+                case 9:
+                    System.out.println("Use option 1 to load synthetic contacts one at a time.");
+                    break;
+
+                default:
+                    System.out.println("Invalid menu option.");
+                    break;
             }
         }
 
