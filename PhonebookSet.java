@@ -185,6 +185,8 @@ public class PhonebookSet {
         return true;
     }
 
+    // View one contact
+
     // CHANGED: Updated menu and input validation.
     public static void main(String[] args) throws FileNotFoundException {
 
