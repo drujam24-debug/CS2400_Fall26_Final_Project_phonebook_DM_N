@@ -185,6 +185,26 @@ public class PhonebookSet {
         return true;
     }
 
+    // View contact
+    public void viewContact(int IDTarget){
+
+        if (phonebook.isEmpty()) {
+            System.out.println("No contacts are present in the phonebook to view.");
+        }
+
+        if (!phonebook.containsKey(IDTarget)) {
+            System.out.println("This contact ID isn't present in the phonebook.");
+        }
+
+        String name = phonebook.getName(IDTarget);
+        ArrayList<String> phoneNumbers = new ArrayList<>(phonebook.getPhoneNumbers(IDTarget));
+        String email = phonebook.getEmail(IDTarget);
+
+        System.out.println("Contact " + IDTarget + " :\n  " + name + "\n  " + phoneNumbers + "\n  " + email);
+        
+    }
+    
+    // List all contacts using viewContact() per contact
     // CHANGED: Updated menu and input validation.
     public static void main(String[] args) throws FileNotFoundException {
 
