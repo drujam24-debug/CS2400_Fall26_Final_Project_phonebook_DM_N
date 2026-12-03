@@ -203,11 +203,30 @@ public class PhonebookSet {
         ArrayList<String> phoneNumbers = new ArrayList<>(contact.getPhoneNumbers());
         String email = contact.getEmail();
 
-        System.out.println("Contact " + IDTarget + " :\n  " + name + "\n  " + phoneNumbers + "\n  " + email);
+        printContact(IDTarget, name, phoneNumbers, email);
         
+    }
+
+    //if not used by more than 1 method, move back into viewContact ***********************************************************************************************************
+    public void printContact(int IDTarget, String name, ArrayList<String> phoneNumbers, String email){
+
+        System.out.println("Contact " + IDTarget + " :\n  " + name + "\n  " + phoneNumbers + "\n  " + email);
+        return;
     }
     
     // List all contacts using viewContact() per contact
+    public void listAllContacts(){
+        
+        if (phonebook.isEmpty()) {
+            System.out.println("No contacts are present in the phonebook to view.");
+            return;
+        }
+
+        for(Integer id : phonebook.keySet()){ //phonebook.keySet() provides all the keys or IDs of every contact added in the hashMap
+            viewContact(id);
+            System.out.println();
+        }
+    }
     // CHANGED: Updated menu and input validation.
     public static void main(String[] args) throws FileNotFoundException {
 
@@ -295,7 +314,7 @@ public class PhonebookSet {
                     break;
 
                 case 3:
-                    System.out.println("List contacts has not been implemented yet.");
+                    phonebook.listAllContacts();
                     break;
 
                 case 4:
