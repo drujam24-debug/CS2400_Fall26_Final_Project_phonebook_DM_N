@@ -187,18 +187,21 @@ public class PhonebookSet {
 
     // View contact
     public void viewContact(int IDTarget){
+        Node contact = phonebook.get(IDTarget);
 
         if (phonebook.isEmpty()) {
             System.out.println("No contacts are present in the phonebook to view.");
+            return;
         }
 
         if (!phonebook.containsKey(IDTarget)) {
             System.out.println("This contact ID isn't present in the phonebook.");
+            return;
         }
 
-        String name = phonebook.getName(IDTarget);
-        ArrayList<String> phoneNumbers = new ArrayList<>(phonebook.getPhoneNumbers(IDTarget));
-        String email = phonebook.getEmail(IDTarget);
+        String name = contact.getName();
+        ArrayList<String> phoneNumbers = new ArrayList<>(contact.getPhoneNumbers());
+        String email = contact.getEmail();
 
         System.out.println("Contact " + IDTarget + " :\n  " + name + "\n  " + phoneNumbers + "\n  " + email);
         
@@ -284,7 +287,11 @@ public class PhonebookSet {
                     break;
 
                 case 2:
-                    System.out.println("View contact has not been implemented yet.");
+                    System.out.println("Input a contact ID to view a specific contact.");
+
+                    int inputID = scnr.nextInt();
+                    phonebook.viewContact(inputID);
+
                     break;
 
                 case 3:
