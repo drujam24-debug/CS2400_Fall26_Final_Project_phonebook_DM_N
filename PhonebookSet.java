@@ -187,7 +187,7 @@ public class PhonebookSet {
 
     // View contact
     public void viewContact(int IDTarget){
-        Node contact = phonebook.get(IDTarget);
+        Node contact = phonebook.get(IDTarget); // gets the contact in phonebook based on the ID provided  
 
         if (phonebook.isEmpty()) {
             System.out.println("No contacts are present in the phonebook to view.");
