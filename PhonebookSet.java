@@ -2,6 +2,9 @@
 import java.util.ArrayList;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.io.FileWriter;
+import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -10,14 +13,16 @@ import java.util.Set;
 
 public class PhonebookSet {
 
-    // Stores contacts using their unique IDs.
     HashMap<Integer, Node> phonebook = new HashMap<>();
 
-    // Tracks the last line read from the contact file.
-    private int nextContactLine = 0;
-
-    // Adds a new contact to the phonebook.
+    // Adds a contact using the original method signature.
     public boolean addContact(int id, String name, List<String> phoneNumbers, String email) {
+        return addContact(id, name, phoneNumbers, email, "", "");
+    }
+
+    // Adds a contact with all available information.
+    public boolean addContact(int id, String name, List<String> phoneNumbers,
+                              String email, String category, String notes) {
 
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Contact name must not be blank.");
@@ -37,16 +42,13 @@ public class PhonebookSet {
             throw new IllegalArgumentException("Invalid or repeated phone number.");
         }
 
-        // Checks whether the contact ID already exists.
         if (phonebook.containsKey(id)) {
-
             Node existing = phonebook.get(id);
 
             if (samePhoneNumbers(existing.getPhoneNumbers(), phoneNumbers)) {
                 return false;
             }
 
-            // Assigns a new ID when the requested ID is already taken.
             int newId = 1;
 
             while (phonebook.containsKey(newId)) {
@@ -56,11 +58,8 @@ public class PhonebookSet {
             id = newId;
         }
 
-        // Prevents phone numbers from belonging to multiple contacts.
         for (Node existing : phonebook.values()) {
-
             for (String phone : existing.getPhoneNumbers()) {
-
                 if (newPhones.contains(phone.replaceAll("\\D", ""))) {
                     return false;
                 }
@@ -72,12 +71,11 @@ public class PhonebookSet {
             name,
             new ArrayList<>(phoneNumbers),
             email == null ? "" : email,
-            "",
-            ""
+            category == null ? "" : category,
+            notes == null ? "" : notes
         );
 
         phonebook.put(id, contact);
-
         return true;
     }
 
@@ -88,7 +86,6 @@ public class PhonebookSet {
 
     // Removes formatting from phone numbers.
     private Set<String> normalizedPhones(List<String> phoneNumbers) {
-
         Set<String> normalized = new HashSet<>();
 
         for (String phone : phoneNumbers) {
@@ -98,7 +95,7 @@ public class PhonebookSet {
         return normalized;
     }
 
-    // Loads all remaining contacts from the file.
+    // Loads contacts from a file.
     public int loadContactsFromFile(String fileName) throws FileNotFoundException {
 
         int lineNumber = 0;
@@ -107,15 +104,8 @@ public class PhonebookSet {
         try (Scanner input = new Scanner(new File(fileName))) {
 
             while (input.hasNextLine()) {
-
                 String line = input.nextLine().trim();
                 lineNumber++;
-
-                if (lineNumber <= nextContactLine) {
-                    continue;
-                }
-
-                nextContactLine = lineNumber;
 
                 if (line.isEmpty()) {
                     continue;
@@ -124,17 +114,15 @@ public class PhonebookSet {
                 String[] idAndContact = line.split(":", 2);
 
                 if (idAndContact.length != 2) {
-                    throw new IllegalArgumentException(
-                        "Invalid contact format on line " + lineNumber
-                    );
+                    System.out.println("Skipping invalid line " + lineNumber + ".");
+                    continue;
                 }
 
                 String[] fields = idAndContact[1].split("\\|", -1);
 
-                if (fields.length != 3) {
-                    throw new IllegalArgumentException(
-                        "Invalid contact format on line " + lineNumber
-                    );
+                if (fields.length != 3 && fields.length != 5) {
+                    System.out.println("Skipping invalid line " + lineNumber + ".");
+                    continue;
                 }
 
                 int id;
@@ -142,41 +130,34 @@ public class PhonebookSet {
                 try {
                     id = Integer.parseInt(idAndContact[0].trim());
                 } catch (NumberFormatException exception) {
-                    throw new IllegalArgumentException(
-                        "Invalid contact ID on line " + lineNumber,
-                        exception
-                    );
+                    System.out.println("Skipping invalid ID on line " + lineNumber + ".");
+                    continue;
                 }
 
                 List<String> phoneNumbers = new ArrayList<>();
 
                 if (!fields[1].isBlank()) {
-
                     for (String phone : fields[1].split(",")) {
                         phoneNumbers.add(phone.trim());
                     }
                 }
 
+                String email = fields[2].trim();
+                String category = fields.length == 5 ? fields[3].trim() : "";
+                String notes = fields.length == 5 ? fields[4].trim() : "";
+
                 try {
-
                     if (addContact(
-                        id,
-                        fields[0].trim(),
-                        phoneNumbers,
-                        fields[2].trim()
+                        id, fields[0].trim(), phoneNumbers,
+                        email, category, notes
                     )) {
-
                         contactsAdded++;
-
                     } else {
-
                         System.out.println(
                             "Skipping duplicate contact on line " + lineNumber
                         );
                     }
-
                 } catch (IllegalArgumentException exception) {
-
                     System.out.println(
                         "Skipping invalid contact on line " + lineNumber
                         + ": " + exception.getMessage()
@@ -186,6 +167,29 @@ public class PhonebookSet {
         }
 
         return contactsAdded;
+    }
+
+    // Saves all contacts to a file.
+    public int saveContactsToFile(String fileName) throws IOException {
+
+        try (PrintWriter output = new PrintWriter(new FileWriter(fileName))) {
+
+            for (Node contact : phonebook.values()) {
+
+                String phones = String.join(",", contact.getPhoneNumbers());
+
+                output.println(
+                    contact.getContactID() + ":"
+                    + contact.getName() + "|"
+                    + phones + "|"
+                    + contact.getEmail() + "|"
+                    + contact.getCategory() + "|"
+                    + contact.getNotes()
+                );
+            }
+        }
+
+        return phonebook.size();
     }
 
     // Displays one contact using its ID.
@@ -219,7 +223,6 @@ public class PhonebookSet {
         System.out.println("\n===== ALL CONTACTS =====");
 
         for (Node contact : phonebook.values()) {
-
             System.out.println(
                 "ID: " + contact.getContactID()
                 + " | Name: " + contact.getName()
@@ -269,13 +272,10 @@ public class PhonebookSet {
 
             Set<String> newPhones = normalizedPhones(newPhoneNumbers);
 
-            if (newPhones.contains("")
-                    || newPhones.size() != newPhoneNumbers.size()) {
-
+            if (newPhones.contains("") || newPhones.size() != newPhoneNumbers.size()) {
                 System.out.println(
                     "Invalid phone numbers. The original numbers were kept."
                 );
-
             } else {
 
                 boolean duplicatePhone = false;
@@ -287,7 +287,6 @@ public class PhonebookSet {
                     }
 
                     for (String phone : other.getPhoneNumbers()) {
-
                         if (newPhones.contains(phone.replaceAll("\\D", ""))) {
                             duplicatePhone = true;
                             break;
@@ -300,14 +299,11 @@ public class PhonebookSet {
                 }
 
                 if (duplicatePhone) {
-
                     System.out.println(
                         "One or more phone numbers belong to another contact. "
                         + "The original numbers were kept."
                     );
-
                 } else {
-
                     contact.setPhoneNumbers(newPhoneNumbers);
                 }
             }
@@ -315,7 +311,6 @@ public class PhonebookSet {
 
         System.out.println("\nCurrent email: " + contact.getEmail());
         System.out.print("New email: ");
-
         String newEmail = scnr.nextLine().trim();
 
         if (!newEmail.isEmpty()) {
@@ -324,7 +319,6 @@ public class PhonebookSet {
 
         System.out.println("\nCurrent category: " + contact.getCategory());
         System.out.print("New category: ");
-
         String newCategory = scnr.nextLine().trim();
 
         if (!newCategory.isEmpty()) {
@@ -333,7 +327,6 @@ public class PhonebookSet {
 
         System.out.println("\nCurrent notes: " + contact.getNotes());
         System.out.print("New notes: ");
-
         String newNotes = scnr.nextLine().trim();
 
         if (!newNotes.isEmpty()) {
@@ -341,7 +334,6 @@ public class PhonebookSet {
         }
 
         System.out.println("\nContact updated successfully.");
-
         return true;
     }
 
@@ -362,7 +354,6 @@ public class PhonebookSet {
         String choice = scnr.nextLine().trim();
 
         System.out.print("Enter your search: ");
-
         String searchText = scnr.nextLine().trim();
 
         if (searchText.isEmpty()) {
@@ -375,7 +366,6 @@ public class PhonebookSet {
         switch (choice) {
 
             case "1":
-
                 String normalizedSearch = searchText.replaceAll("\\D", "");
 
                 if (normalizedSearch.isEmpty()) {
@@ -384,46 +374,36 @@ public class PhonebookSet {
                 }
 
                 for (Node contact : phonebook.values()) {
-
                     for (String phone : contact.getPhoneNumbers()) {
-
                         if (phone.replaceAll("\\D", "").equals(normalizedSearch)) {
                             results.add(contact);
                             break;
                         }
                     }
                 }
-
                 break;
 
             case "2":
-
                 String prefix = searchText.toLowerCase();
 
                 for (Node contact : phonebook.values()) {
-
                     if (contact.getName().toLowerCase().startsWith(prefix)) {
                         results.add(contact);
                     }
                 }
-
                 break;
 
             case "3":
-
                 String keyword = searchText.toLowerCase();
 
                 for (Node contact : phonebook.values()) {
-
                     if (contact.getName().toLowerCase().contains(keyword)) {
                         results.add(contact);
                     }
                 }
-
                 break;
 
             default:
-
                 System.out.println("Invalid search option.");
                 return;
         }
@@ -436,7 +416,6 @@ public class PhonebookSet {
         System.out.println("\n===== SEARCH RESULTS =====");
 
         for (Node contact : results) {
-
             System.out.println(
                 "ID: " + contact.getContactID()
                 + " | Name: " + contact.getName()
@@ -474,9 +453,7 @@ public class PhonebookSet {
             return;
         }
 
-        // Copies the contacts so the original HashMap stays unchanged.
         List<Node> contacts = new ArrayList<>(phonebook.values());
-
         List<Node> sortedContacts = mergeSort(contacts, sortType);
 
         if (sortType == 1) {
@@ -506,7 +483,7 @@ public class PhonebookSet {
         return merge(left, right, sortType);
     }
 
-    // Combines two sorted lists into one sorted list.
+    // Combines two sorted lists.
     private List<Node> merge(List<Node> left, List<Node> right, int sortType) {
 
         List<Node> merged = new ArrayList<>();
@@ -523,9 +500,7 @@ public class PhonebookSet {
 
                 merged.add(left.get(leftIndex));
                 leftIndex++;
-
             } else {
-
                 merged.add(right.get(rightIndex));
                 rightIndex++;
             }
@@ -544,7 +519,7 @@ public class PhonebookSet {
         return merged;
     }
 
-    // Compares two contacts based on the selected sorting method.
+    // Compares contacts using the selected sorting method.
     private int compareContacts(Node first, Node second, int sortType) {
 
         if (sortType == 1) {
@@ -570,7 +545,6 @@ public class PhonebookSet {
     private void displayContacts(List<Node> contacts) {
 
         for (Node contact : contacts) {
-
             System.out.println(
                 "ID: " + contact.getContactID()
                 + " | Name: " + contact.getName()
@@ -596,7 +570,6 @@ public class PhonebookSet {
         }
 
         phonebook.remove(IDTarget);
-
         return true;
     }
 
@@ -604,7 +577,6 @@ public class PhonebookSet {
     private static Integer readContactID(Scanner scnr) {
 
         System.out.print("Enter contact ID: ");
-
         String input = scnr.nextLine().trim();
 
         try {
@@ -617,18 +589,15 @@ public class PhonebookSet {
 
     // Pauses before returning to the menu.
     private static void pauseForMenu(Scanner scnr) {
-
         System.out.println("\nPress ENTER to return to the menu...");
         scnr.nextLine();
     }
 
     // Runs the phonebook menu.
-    public static void main(String[] args) throws FileNotFoundException {
+    public static void main(String[] args) throws FileNotFoundException, IOException {
 
         PhonebookSet phonebook = new PhonebookSet();
-
         Scanner scnr = new Scanner(System.in);
-
         boolean running = true;
 
         while (running) {
@@ -642,11 +611,10 @@ public class PhonebookSet {
             System.out.println("6. Search contacts.");
             System.out.println("7. Sort contacts.");
             System.out.println("8. Save contacts.");
-            System.out.println("9. Load contacts.");
+            System.out.println("9. Load saved contacts.");
             System.out.println("0. Exit");
 
             System.out.print("Choose an option: ");
-
             String menuInput = scnr.nextLine().trim();
 
             int inputUser;
@@ -662,96 +630,79 @@ public class PhonebookSet {
             switch (inputUser) {
 
                 case 0:
-
                     running = false;
                     System.out.println("Exiting phonebook.");
                     break;
 
                 case 1:
-                case 9:
-
                     int numberOfAddedContacts =
                         phonebook.loadContactsFromFile("input.txt");
 
-                    if (numberOfAddedContacts > 0) {
-
-                        System.out.println(
-                            "\nSuccessfully loaded "
-                            + numberOfAddedContacts
-                            + " contacts."
-                        );
-
-                    } else {
-
-                        System.out.println(
-                            "No new contacts were loaded. "
-                            + "The file may already have been processed."
-                        );
-                    }
-
+                    System.out.println(
+                        numberOfAddedContacts > 0
+                        ? "Successfully loaded " + numberOfAddedContacts + " synthetic contacts."
+                        : "No new synthetic contacts were loaded."
+                    );
                     break;
 
                 case 2:
-
                     Integer viewID = readContactID(scnr);
 
                     if (viewID != null) {
                         phonebook.viewContact(viewID);
                     }
-
                     break;
 
                 case 3:
-
                     phonebook.listContacts();
-
                     break;
 
                 case 4:
-
                     Integer editID = readContactID(scnr);
 
                     if (editID != null) {
                         phonebook.editContact(editID, scnr);
                     }
-
                     break;
 
                 case 5:
-
                     Integer deleteID = readContactID(scnr);
 
-                    if (deleteID != null) {
-
-                        if (phonebook.removeContact(deleteID)) {
-                            System.out.println("Contact deleted successfully.");
-                        }
+                    if (deleteID != null && phonebook.removeContact(deleteID)) {
+                        System.out.println("Contact deleted successfully.");
                     }
-
                     break;
 
                 case 6:
-
                     phonebook.searchContacts(scnr);
-
                     break;
 
                 case 7:
-
                     phonebook.sortContacts(scnr);
-
                     break;
 
                 case 8:
+                    int savedCount = phonebook.saveContactsToFile("contacts.txt");
 
-                    System.out.println("Saving has not been implemented yet.");
+                    System.out.println(
+                        "Successfully saved " + savedCount
+                        + " contacts to contacts.txt."
+                    );
+                    break;
 
+                case 9:
+                    int loadedCount =
+                        phonebook.loadContactsFromFile("contacts.txt");
+
+                    System.out.println(
+                        loadedCount > 0
+                        ? "Successfully loaded " + loadedCount + " saved contacts."
+                        : "No new saved contacts were loaded."
+                    );
                     break;
 
                 default:
-
                     System.out.println("Invalid menu option.");
-
                     break;
             }
 
@@ -763,3 +714,4 @@ public class PhonebookSet {
         scnr.close();
     }
 }
+
