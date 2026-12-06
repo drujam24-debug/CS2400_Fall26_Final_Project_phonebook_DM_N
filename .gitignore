@@ -1,0 +1,7 @@
+*.class
+target/
+contacts.txt
+.idea/
+.vscode/
+*.iml
+.DS_Store
