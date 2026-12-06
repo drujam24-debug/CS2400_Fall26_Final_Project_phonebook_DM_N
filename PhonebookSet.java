@@ -111,7 +111,6 @@ public class PhonebookSet {
                 String line = input.nextLine().trim();
                 lineNumber++;
 
-                // Skips lines that have already been processed.
                 if (lineNumber <= nextContactLine) {
                     continue;
                 }
@@ -230,6 +229,120 @@ public class PhonebookSet {
         }
 
         System.out.println("\nTotal contacts: " + phonebook.size());
+    }
+
+    // Edits an existing contact using its ID.
+    public boolean editContact(int IDTarget, Scanner scnr) {
+
+        Node contact = phonebook.get(IDTarget);
+
+        if (contact == null) {
+            System.out.println("Contact ID not found.");
+            return false;
+        }
+
+        System.out.println("\n===== EDIT CONTACT =====");
+        System.out.println("Press ENTER to keep an existing value.");
+        System.out.println("Current name: " + contact.getName());
+        System.out.print("New name: ");
+
+        String newName = scnr.nextLine().trim();
+
+        if (!newName.isEmpty()) {
+            contact.setName(newName);
+        }
+
+        System.out.println("\nCurrent phone numbers: "
+                + String.join(", ", contact.getPhoneNumbers()));
+        System.out.println("Enter multiple phone numbers separated by commas.");
+        System.out.print("New phone numbers: ");
+
+        String phoneInput = scnr.nextLine().trim();
+
+        if (!phoneInput.isEmpty()) {
+
+            ArrayList<String> newPhoneNumbers = new ArrayList<>();
+
+            for (String phone : phoneInput.split(",")) {
+                newPhoneNumbers.add(phone.trim());
+            }
+
+            Set<String> newPhones = normalizedPhones(newPhoneNumbers);
+
+            if (newPhones.contains("")
+                    || newPhones.size() != newPhoneNumbers.size()) {
+
+                System.out.println(
+                    "Invalid phone numbers. The original numbers were kept."
+                );
+
+            } else {
+
+                boolean duplicatePhone = false;
+
+                for (Node other : phonebook.values()) {
+
+                    if (other.getContactID() == IDTarget) {
+                        continue;
+                    }
+
+                    for (String phone : other.getPhoneNumbers()) {
+
+                        if (newPhones.contains(phone.replaceAll("\\D", ""))) {
+                            duplicatePhone = true;
+                            break;
+                        }
+                    }
+
+                    if (duplicatePhone) {
+                        break;
+                    }
+                }
+
+                if (duplicatePhone) {
+
+                    System.out.println(
+                        "One or more phone numbers belong to another contact. "
+                        + "The original numbers were kept."
+                    );
+
+                } else {
+
+                    contact.setPhoneNumbers(newPhoneNumbers);
+                }
+            }
+        }
+
+        System.out.println("\nCurrent email: " + contact.getEmail());
+        System.out.print("New email: ");
+
+        String newEmail = scnr.nextLine().trim();
+
+        if (!newEmail.isEmpty()) {
+            contact.setEmail(newEmail);
+        }
+
+        System.out.println("\nCurrent category: " + contact.getCategory());
+        System.out.print("New category: ");
+
+        String newCategory = scnr.nextLine().trim();
+
+        if (!newCategory.isEmpty()) {
+            contact.setCategory(newCategory);
+        }
+
+        System.out.println("\nCurrent notes: " + contact.getNotes());
+        System.out.print("New notes: ");
+
+        String newNotes = scnr.nextLine().trim();
+
+        if (!newNotes.isEmpty()) {
+            contact.setNotes(newNotes);
+        }
+
+        System.out.println("\nContact updated successfully.");
+
+        return true;
     }
 
     // Deletes a contact using its ID.
@@ -358,7 +471,11 @@ public class PhonebookSet {
 
                 case 4:
 
-                    System.out.println("Edit contact has not been implemented yet.");
+                    Integer editID = readContactID(scnr);
+
+                    if (editID != null) {
+                        phonebook.editContact(editID, scnr);
+                    }
 
                     break;
 
