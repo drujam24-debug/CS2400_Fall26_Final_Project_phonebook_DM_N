@@ -3,7 +3,7 @@
 ## 1. Project identity
 
 - Project title: Phonebook
-- Team members: [Add both team members' full names]
+- Team members: Denia Maldonado-Dominguez and Nehemiah Ector
 - Repository URL: https://github.com/drujam24-debug/CS2400_Fall26_Final_Project_phonebook_DM_N
 - Selected difficulty: Easy
 - Date: December 5, 2026
@@ -61,7 +61,14 @@ Run tests with:
 mvn clean test
 ```
 
-Final test counts and results must be copied from the team's final Maven run before submission.
+Final Maven run: 2026-12-06
+- Java: 25.0.5.0.2
+- Maven: 3.10.0
+- Tests run: 22
+- Failures: 0
+- Errors: 0
+- Skipped: 0
+- Result: BUILD SUCCESS
 
 ## 8. Demonstration
 
