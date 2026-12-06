@@ -573,6 +573,59 @@ public class PhonebookSet {
         return true;
     }
 
+    // Prompts the user to enter a new contact.
+    public void addManualContact(Scanner scnr) {
+
+        System.out.println("\n===== ADD CONTACT =====");
+        System.out.print("Enter contact ID: ");
+        String idInput = scnr.nextLine().trim();
+
+        int id;
+        try {
+            id = Integer.parseInt(idInput);
+        } catch (NumberFormatException exception) {
+            System.out.println("Invalid ID. Contact was not added.");
+            return;
+        }
+
+        if (id <= 0 || phonebook.containsKey(id)) {
+            System.out.println("ID must be positive and not already in use. Contact was not added.");
+            return;
+        }
+
+        System.out.print("Enter name: ");
+        String name = scnr.nextLine().trim();
+
+        System.out.println("Enter phone numbers separated by commas.");
+        System.out.print("Phone number(s): ");
+        String phoneInput = scnr.nextLine().trim();
+        List<String> phoneNumbers = new ArrayList<>();
+        if (!phoneInput.isEmpty()) {
+            for (String phone : phoneInput.split(",", -1)) {
+                phoneNumbers.add(phone.trim());
+            }
+        }
+
+        System.out.print("Enter email (or press ENTER to skip): ");
+        String email = scnr.nextLine().trim();
+
+        System.out.print("Enter category (or press ENTER to skip): ");
+        String category = scnr.nextLine().trim();
+
+        System.out.print("Enter notes (or press ENTER to skip): ");
+        String notes = scnr.nextLine().trim();
+
+        try {
+            if (addContact(id, name, phoneNumbers, email, category, notes)) {
+                System.out.println("Contact added successfully with ID " + id + ".");
+            } else {
+                System.out.println("A contact already uses one or more of those phone numbers. Contact was not added.");
+            }
+        } catch (IllegalArgumentException exception) {
+            System.out.println("Contact was not added: " + exception.getMessage());
+        }
+    }
+
     // Reads a contact ID from the user.
     private static Integer readContactID(Scanner scnr) {
 
@@ -612,6 +665,7 @@ public class PhonebookSet {
             System.out.println("7. Sort contacts.");
             System.out.println("8. Save contacts.");
             System.out.println("9. Load saved contacts.");
+            System.out.println("10. Add a contact manually.");
             System.out.println("0. Exit");
 
             System.out.print("Choose an option: ");
@@ -701,6 +755,10 @@ public class PhonebookSet {
                     );
                     break;
 
+                case 10:
+                    phonebook.addManualContact(scnr);
+                    break;
+
                 default:
                     System.out.println("Invalid menu option.");
                     break;
@@ -714,4 +772,3 @@ public class PhonebookSet {
         scnr.close();
     }
 }
-
