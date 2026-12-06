@@ -56,8 +56,8 @@ The first Maven run may need an internet connection to download Maven and JUnit 
 
 ## Team members
 
-- Team member 1: [Add your full name and GitHub username]
-- Team member 2: [Add your partner's full name and GitHub username]
+- Team member 1: Denia Maldonado-Dominguez, GitHub User: drujam24-debug
+- Team member 2: Nehemiah Ector, GitHub User: Nmector
 
 Update this section and `docs/CONTRIBUTIONS.md` with the team's actual names and verified contributions before submission.
 
