@@ -448,6 +448,140 @@ public class PhonebookSet {
         System.out.println("\nMatching contacts: " + results.size());
     }
 
+    // Sorts contacts using Merge Sort.
+    public void sortContacts(Scanner scnr) {
+
+        if (phonebook.isEmpty()) {
+            System.out.println("There are no contacts to sort.");
+            return;
+        }
+
+        System.out.println("\n===== SORT CONTACTS =====");
+        System.out.println("1. Sort alphabetically by name.");
+        System.out.println("2. Sort by phone number.");
+        System.out.print("Choose a sorting method: ");
+
+        String choice = scnr.nextLine().trim();
+
+        int sortType;
+
+        if (choice.equals("1")) {
+            sortType = 1;
+        } else if (choice.equals("2")) {
+            sortType = 2;
+        } else {
+            System.out.println("Invalid sorting option.");
+            return;
+        }
+
+        // Copies the contacts so the original HashMap stays unchanged.
+        List<Node> contacts = new ArrayList<>(phonebook.values());
+
+        List<Node> sortedContacts = mergeSort(contacts, sortType);
+
+        if (sortType == 1) {
+            System.out.println("\n===== CONTACTS SORTED BY NAME =====");
+        } else {
+            System.out.println("\n===== CONTACTS SORTED BY PHONE NUMBER =====");
+        }
+
+        displayContacts(sortedContacts);
+    }
+
+    // Recursively divides the list and sorts each half.
+    private List<Node> mergeSort(List<Node> contacts, int sortType) {
+
+        if (contacts.size() <= 1) {
+            return contacts;
+        }
+
+        int middle = contacts.size() / 2;
+
+        List<Node> left = new ArrayList<>(contacts.subList(0, middle));
+        List<Node> right = new ArrayList<>(contacts.subList(middle, contacts.size()));
+
+        left = mergeSort(left, sortType);
+        right = mergeSort(right, sortType);
+
+        return merge(left, right, sortType);
+    }
+
+    // Combines two sorted lists into one sorted list.
+    private List<Node> merge(List<Node> left, List<Node> right, int sortType) {
+
+        List<Node> merged = new ArrayList<>();
+
+        int leftIndex = 0;
+        int rightIndex = 0;
+
+        while (leftIndex < left.size() && rightIndex < right.size()) {
+
+            if (compareContacts(
+                    left.get(leftIndex),
+                    right.get(rightIndex),
+                    sortType) <= 0) {
+
+                merged.add(left.get(leftIndex));
+                leftIndex++;
+
+            } else {
+
+                merged.add(right.get(rightIndex));
+                rightIndex++;
+            }
+        }
+
+        while (leftIndex < left.size()) {
+            merged.add(left.get(leftIndex));
+            leftIndex++;
+        }
+
+        while (rightIndex < right.size()) {
+            merged.add(right.get(rightIndex));
+            rightIndex++;
+        }
+
+        return merged;
+    }
+
+    // Compares two contacts based on the selected sorting method.
+    private int compareContacts(Node first, Node second, int sortType) {
+
+        if (sortType == 1) {
+            return first.getName().compareToIgnoreCase(second.getName());
+        }
+
+        String firstPhone = first.getPhoneNumbers().get(0)
+                .replaceAll("\\D", "");
+
+        String secondPhone = second.getPhoneNumbers().get(0)
+                .replaceAll("\\D", "");
+
+        int phoneComparison = firstPhone.compareTo(secondPhone);
+
+        if (phoneComparison != 0) {
+            return phoneComparison;
+        }
+
+        return first.getName().compareToIgnoreCase(second.getName());
+    }
+
+    // Displays a list of contacts.
+    private void displayContacts(List<Node> contacts) {
+
+        for (Node contact : contacts) {
+
+            System.out.println(
+                "ID: " + contact.getContactID()
+                + " | Name: " + contact.getName()
+                + " | Phone Numbers: "
+                + String.join(", ", contact.getPhoneNumbers())
+            );
+        }
+
+        System.out.println("\nTotal contacts: " + contacts.size());
+    }
+
     // Deletes a contact using its ID.
     public boolean removeContact(int IDTarget) {
 
@@ -604,7 +738,7 @@ public class PhonebookSet {
 
                 case 7:
 
-                    System.out.println("Sorting has not been implemented yet.");
+                    phonebook.sortContacts(scnr);
 
                     break;
 
