@@ -1,0 +1,22 @@
+# Maven build output
+target/
+
+# Compiled Java files
+*.class
+
+# Local saved phonebook (contains user-created entries)
+/contacts.txt
+
+# IDE and editor files
+.idea/
+.vscode/
+*.iml
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# OS files
+.DS_Store
+Thumbs.db
