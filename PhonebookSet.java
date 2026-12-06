@@ -1,4 +1,3 @@
-
 import java.util.ArrayList;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -34,6 +33,20 @@ public class PhonebookSet {
 
         if (phoneNumbers.stream().anyMatch(phone -> phone == null || phone.isBlank())) {
             throw new IllegalArgumentException("Phone numbers must not be blank.");
+        }
+
+        for (String phone : phoneNumbers) {
+            if (!isValidPhoneNumber(phone)) {
+                throw new IllegalArgumentException(
+                    "Each phone number must contain 7-15 digits and use only digits, spaces, +, parentheses, periods, or hyphens."
+                );
+            }
+        }
+
+        if (!isValidEmail(email)) {
+            throw new IllegalArgumentException(
+                "Email must have a valid format, such as name@example.com."
+            );
         }
 
         Set<String> newPhones = normalizedPhones(phoneNumbers);
@@ -93,6 +106,27 @@ public class PhonebookSet {
         }
 
         return normalized;
+    }
+
+    // Accepts 7-15 digits with common phone formatting.
+    private boolean isValidPhoneNumber(String phone) {
+        if (phone == null || !phone.matches("\\+?[0-9\\s().-]+")) {
+            return false;
+        }
+
+        int digitCount = phone.replaceAll("\\D", "").length();
+        return digitCount >= 7 && digitCount <= 15;
+    }
+
+    // Allows an empty email because email is optional.
+    private boolean isValidEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return true;
+        }
+
+        return email.matches(
+            "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+        );
     }
 
     // Loads contacts from a file.
@@ -272,9 +306,13 @@ public class PhonebookSet {
 
             Set<String> newPhones = normalizedPhones(newPhoneNumbers);
 
-            if (newPhones.contains("") || newPhones.size() != newPhoneNumbers.size()) {
+            boolean invalidPhone = newPhoneNumbers.stream()
+                    .anyMatch(phone -> !isValidPhoneNumber(phone));
+
+            if (invalidPhone || newPhones.contains("")
+                    || newPhones.size() != newPhoneNumbers.size()) {
                 System.out.println(
-                    "Invalid phone numbers. The original numbers were kept."
+                    "Invalid or repeated phone numbers. The original numbers were kept."
                 );
             } else {
 
@@ -314,7 +352,13 @@ public class PhonebookSet {
         String newEmail = scnr.nextLine().trim();
 
         if (!newEmail.isEmpty()) {
-            contact.setEmail(newEmail);
+            if (isValidEmail(newEmail)) {
+                contact.setEmail(newEmail);
+            } else {
+                System.out.println(
+                    "Invalid email format. The original email was kept."
+                );
+            }
         }
 
         System.out.println("\nCurrent category: " + contact.getCategory());
@@ -596,18 +640,89 @@ public class PhonebookSet {
         System.out.print("Enter name: ");
         String name = scnr.nextLine().trim();
 
-        System.out.println("Enter phone numbers separated by commas.");
-        System.out.print("Phone number(s): ");
-        String phoneInput = scnr.nextLine().trim();
         List<String> phoneNumbers = new ArrayList<>();
-        if (!phoneInput.isEmpty()) {
-            for (String phone : phoneInput.split(",", -1)) {
-                phoneNumbers.add(phone.trim());
+
+        while (true) {
+            System.out.println("Enter phone numbers separated by commas.");
+            System.out.print("Phone number(s): ");
+            String phoneInput = scnr.nextLine().trim();
+
+            List<String> enteredPhones = new ArrayList<>();
+            if (!phoneInput.isEmpty()) {
+                for (String phone : phoneInput.split(",", -1)) {
+                    enteredPhones.add(phone.trim());
+                }
+            }
+
+            String phoneProblem = null;
+
+            if (enteredPhones.isEmpty()) {
+                phoneProblem = "At least one phone number is required.";
+            } else {
+                Set<String> enteredNormalized = new HashSet<>();
+
+                for (String phone : enteredPhones) {
+                    if (!isValidPhoneNumber(phone)) {
+                        phoneProblem = "Invalid phone number: " + phone
+                                + ". Use 7-15 digits and only common phone formatting.";
+                        break;
+                    }
+
+                    String normalized = phone.replaceAll("\\D", "");
+
+                    if (!enteredNormalized.add(normalized)) {
+                        phoneProblem = "The same phone number was entered more than once.";
+                        break;
+                    }
+
+                    boolean alreadyUsed = false;
+                    for (Node existing : phonebook.values()) {
+                        for (String existingPhone : existing.getPhoneNumbers()) {
+                            if (normalized.equals(existingPhone.replaceAll("\\D", ""))) {
+                                alreadyUsed = true;
+                                break;
+                            }
+                        }
+                        if (alreadyUsed) {
+                            break;
+                        }
+                    }
+
+                    if (alreadyUsed) {
+                        phoneProblem = "That phone number already belongs to another contact: "
+                                + phone;
+                        break;
+                    }
+                }
+            }
+
+            if (phoneProblem == null) {
+                phoneNumbers = enteredPhones;
+                break;
+            }
+
+            System.out.println("\n" + phoneProblem);
+            if (!askToRetry(scnr, "Would you like to enter the phone number(s) again? (Y/N): ")) {
+                System.out.println("Contact creation canceled. No contact was added.");
+                return;
             }
         }
 
-        System.out.print("Enter email (or press ENTER to skip): ");
-        String email = scnr.nextLine().trim();
+        String email;
+        while (true) {
+            System.out.print("Enter email (or press ENTER to skip): ");
+            email = scnr.nextLine().trim();
+
+            if (isValidEmail(email)) {
+                break;
+            }
+
+            System.out.println("Invalid email. Enter an address such as name@example.com.");
+            if (!askToRetry(scnr, "Would you like to enter the email again? (Y/N): ")) {
+                System.out.println("Contact creation canceled. No contact was added.");
+                return;
+            }
+        }
 
         System.out.print("Enter category (or press ENTER to skip): ");
         String category = scnr.nextLine().trim();
@@ -623,6 +738,24 @@ public class PhonebookSet {
             }
         } catch (IllegalArgumentException exception) {
             System.out.println("Contact was not added: " + exception.getMessage());
+        }
+    }
+
+    // Asks whether the user wants to retry an invalid entry.
+    private boolean askToRetry(Scanner scnr, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String answer = scnr.nextLine().trim();
+
+            if (answer.equalsIgnoreCase("Y")) {
+                return true;
+            }
+
+            if (answer.equalsIgnoreCase("N")) {
+                return false;
+            }
+
+            System.out.println("Please enter Y or N.");
         }
     }
 
