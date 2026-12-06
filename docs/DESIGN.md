@@ -65,6 +65,8 @@ A phone number already assigned to another contact is rejected. Repeating a norm
 
 Merge sort is implemented in `PhonebookSet`. It sorts a copy of the contact values, not the underlying `HashMap`. Name sorting compares names without regard to case and uses contact ID as a tie-breaker. Phone sorting compares the normalized first phone number, then name without regard to case, then contact ID.
 
+The primary HashMap does not keep contacts in any order, so "list all" shows them in HashMap iteration order, and ordered views (by name or phone) are built on demand by copying the values into a temporary ArrayList and merge-sorting that copy, which keeps add, edit, and delete at average O(1) instead of paying to maintain a sorted list.
+
 ## Persistence format
 
 Each line uses this format:
