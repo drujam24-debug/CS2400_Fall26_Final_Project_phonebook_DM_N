@@ -59,8 +59,6 @@ The first Maven run may need an internet connection to download Maven and JUnit 
 - Team member 1: Denia Maldonado-Dominguez, GitHub User: drujam24-debug
 - Team member 2: Nehemiah Ector, GitHub User: Nmector
 
-Update this section and `docs/CONTRIBUTIONS.md` with the team's actual names and verified contributions before submission.
-
 ## Limitations
 
 - The application is a local command-line program; it does not synchronize contacts across devices.
