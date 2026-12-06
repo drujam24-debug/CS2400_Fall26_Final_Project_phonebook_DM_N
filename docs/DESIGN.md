@@ -57,7 +57,7 @@ Node
 
 ## Normalization and duplicate policy
 
-Phone numbers are normalized by removing every non-digit character. Therefore `(909) 555-0100` and `9095550100` are the same lookup key. A phone number must contain 7 through 15 digits and may use common formatting characters: spaces, `+`, parentheses, periods, and hyphens.
+Phone numbers are normalized by removing every non-digit character. Therefore `(909) 555-0100` and `9095550100` are the same lookup key. A phone number must contain 7 through 15 digits and may use common formatting characters: spaces, `+`, parentheses, periods, and hyphens. A leading `+` is allowed, parentheses must be paired and non-empty, and only ordinary spaces (not tabs or line breaks) are accepted.
 
 A phone number already assigned to another contact is rejected. Repeating a normalized phone number within one contact is invalid. If a requested contact ID already exists with the same phone numbers, the incoming record is treated as a duplicate and skipped. If the ID exists with different phone numbers, the application assigns the first available positive ID. Names are compared case-insensitively for searching; original capitalization is preserved for display. Duplicate display names are allowed and results show contact IDs.
 

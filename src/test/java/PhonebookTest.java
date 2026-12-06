@@ -123,6 +123,24 @@ public class PhonebookTest {
     }
 
     @Test
+    void acceptsFormattedPhoneAndRejectsMalformedFormatting() {
+        PhonebookSet phonebook = new PhonebookSet();
+
+        assertTrue(phonebook.addContact(
+            42, "Test Contact", Arrays.asList("+1 (909) 555-0100"), null
+        ));
+
+        for (String invalidPhone : Arrays.asList(
+                "555\t0100", "555(0100", "555)0100(", "55()50100", "555+0100")) {
+            assertThrows(IllegalArgumentException.class, () ->
+                phonebook.addContact(
+                    43, "Invalid Contact", Arrays.asList(invalidPhone), null
+                )
+            );
+        }
+    }
+
+    @Test
     void loadsSyntheticContactsFromFile() throws FileNotFoundException {
         PhonebookSet loaded = new PhonebookSet();
 

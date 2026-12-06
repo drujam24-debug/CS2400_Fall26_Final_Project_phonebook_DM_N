@@ -121,7 +121,31 @@ public class PhonebookSet {
 
     // Accepts 7-15 digits with common phone formatting.
     private boolean isValidPhoneNumber(String phone) {
-        if (phone == null || !phone.matches("\\+?[0-9\\s().-]+")) {
+        if (phone == null || !phone.matches("\\+?[0-9 ().-]+")) {
+            return false;
+        }
+
+        boolean inParentheses = false;
+        boolean hasDigitInParentheses = false;
+
+        for (char character : phone.toCharArray()) {
+            if (character == '(') {
+                if (inParentheses) {
+                    return false;
+                }
+                inParentheses = true;
+                hasDigitInParentheses = false;
+            } else if (character == ')') {
+                if (!inParentheses || !hasDigitInParentheses) {
+                    return false;
+                }
+                inParentheses = false;
+            } else if (inParentheses && Character.isDigit(character)) {
+                hasDigitInParentheses = true;
+            }
+        }
+
+        if (inParentheses) {
             return false;
         }
 

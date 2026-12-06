@@ -18,7 +18,7 @@ mvn clean test
 | IDs | Duplicate ID with different phones; non-positive ID | Duplicate ID is reassigned to an available positive ID; non-positive IDs are rejected. |
 | Duplicate phones | Same formatted number entered with different punctuation | Duplicate normalized phone is rejected. |
 | Delete | Delete existing contact and attempt a second deletion | First deletion succeeds; second returns false; phone index entry is removed. |
-| Validation | No phone numbers; invalid email | Invalid contact data is rejected. |
+| Validation | No phone numbers; invalid email or phone formatting | Invalid contact data is rejected. |
 | Synthetic data | Load fixture | Valid synthetic records load; duplicate records are skipped. |
 | Edit | Change name, phones, email, category, and notes | Updated fields are stored and phone-index keys are replaced. |
 | Search | Exact phone, name prefix, and name keyword | Matching contact is returned; name matching ignores case. |
