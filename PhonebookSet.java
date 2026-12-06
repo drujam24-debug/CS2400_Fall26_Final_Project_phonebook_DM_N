@@ -345,6 +345,109 @@ public class PhonebookSet {
         return true;
     }
 
+    // Searches contacts by phone number or name.
+    public void searchContacts(Scanner scnr) {
+
+        if (phonebook.isEmpty()) {
+            System.out.println("There are no contacts to search.");
+            return;
+        }
+
+        System.out.println("\n===== SEARCH CONTACTS =====");
+        System.out.println("1. Search by exact phone number.");
+        System.out.println("2. Search by name prefix.");
+        System.out.println("3. Search by name keyword.");
+        System.out.print("Choose a search type: ");
+
+        String choice = scnr.nextLine().trim();
+
+        System.out.print("Enter your search: ");
+
+        String searchText = scnr.nextLine().trim();
+
+        if (searchText.isEmpty()) {
+            System.out.println("Search text cannot be empty.");
+            return;
+        }
+
+        List<Node> results = new ArrayList<>();
+
+        switch (choice) {
+
+            case "1":
+
+                String normalizedSearch = searchText.replaceAll("\\D", "");
+
+                if (normalizedSearch.isEmpty()) {
+                    System.out.println("Please enter a valid phone number.");
+                    return;
+                }
+
+                for (Node contact : phonebook.values()) {
+
+                    for (String phone : contact.getPhoneNumbers()) {
+
+                        if (phone.replaceAll("\\D", "").equals(normalizedSearch)) {
+                            results.add(contact);
+                            break;
+                        }
+                    }
+                }
+
+                break;
+
+            case "2":
+
+                String prefix = searchText.toLowerCase();
+
+                for (Node contact : phonebook.values()) {
+
+                    if (contact.getName().toLowerCase().startsWith(prefix)) {
+                        results.add(contact);
+                    }
+                }
+
+                break;
+
+            case "3":
+
+                String keyword = searchText.toLowerCase();
+
+                for (Node contact : phonebook.values()) {
+
+                    if (contact.getName().toLowerCase().contains(keyword)) {
+                        results.add(contact);
+                    }
+                }
+
+                break;
+
+            default:
+
+                System.out.println("Invalid search option.");
+                return;
+        }
+
+        if (results.isEmpty()) {
+            System.out.println("No matching contacts were found.");
+            return;
+        }
+
+        System.out.println("\n===== SEARCH RESULTS =====");
+
+        for (Node contact : results) {
+
+            System.out.println(
+                "ID: " + contact.getContactID()
+                + " | Name: " + contact.getName()
+                + " | Phone Numbers: "
+                + String.join(", ", contact.getPhoneNumbers())
+            );
+        }
+
+        System.out.println("\nMatching contacts: " + results.size());
+    }
+
     // Deletes a contact using its ID.
     public boolean removeContact(int IDTarget) {
 
@@ -425,6 +528,7 @@ public class PhonebookSet {
             switch (inputUser) {
 
                 case 0:
+
                     running = false;
                     System.out.println("Exiting phonebook.");
                     break;
@@ -494,7 +598,7 @@ public class PhonebookSet {
 
                 case 6:
 
-                    System.out.println("Search has not been implemented yet.");
+                    phonebook.searchContacts(scnr);
 
                     break;
 
