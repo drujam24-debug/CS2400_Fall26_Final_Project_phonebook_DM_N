@@ -7,12 +7,15 @@ import java.io.PrintWriter;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Scanner;
 import java.util.Set;
 
 public class PhonebookSet {
 
+    // Primary storage by contact ID and exact lookup by normalized phone number.
     HashMap<Integer, Node> phonebook = new HashMap<>();
+    HashMap<String, Integer> phoneIndex = new HashMap<>();
 
     // Adds a contact using the original method signature.
     public boolean addContact(int id, String name, List<String> phoneNumbers, String email) {
@@ -22,6 +25,10 @@ public class PhonebookSet {
     // Adds a contact with all available information.
     public boolean addContact(int id, String name, List<String> phoneNumbers,
                               String email, String category, String notes) {
+
+        if (id <= 0) {
+            throw new IllegalArgumentException("Contact ID must be positive.");
+        }
 
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Contact name must not be blank.");
@@ -71,11 +78,10 @@ public class PhonebookSet {
             id = newId;
         }
 
-        for (Node existing : phonebook.values()) {
-            for (String phone : existing.getPhoneNumbers()) {
-                if (newPhones.contains(phone.replaceAll("\\D", ""))) {
-                    return false;
-                }
+        // The phone index prevents duplicate normalized numbers in average O(1) time.
+        for (String phone : newPhones) {
+            if (phoneIndex.containsKey(phone)) {
+                return false;
             }
         }
 
@@ -89,6 +95,11 @@ public class PhonebookSet {
         );
 
         phonebook.put(id, contact);
+
+        for (String phone : newPhones) {
+            phoneIndex.put(phone, id);
+        }
+
         return true;
     }
 
@@ -318,20 +329,11 @@ public class PhonebookSet {
 
                 boolean duplicatePhone = false;
 
-                for (Node other : phonebook.values()) {
+                for (String phone : newPhones) {
+                    Integer ownerID = phoneIndex.get(phone);
 
-                    if (other.getContactID() == IDTarget) {
-                        continue;
-                    }
-
-                    for (String phone : other.getPhoneNumbers()) {
-                        if (newPhones.contains(phone.replaceAll("\\D", ""))) {
-                            duplicatePhone = true;
-                            break;
-                        }
-                    }
-
-                    if (duplicatePhone) {
+                    if (ownerID != null && ownerID != IDTarget) {
+                        duplicatePhone = true;
                         break;
                     }
                 }
@@ -342,7 +344,16 @@ public class PhonebookSet {
                         + "The original numbers were kept."
                     );
                 } else {
+                    // Remove the old keys before adding the edited phone numbers.
+                    for (String oldPhone : normalizedPhones(contact.getPhoneNumbers())) {
+                        phoneIndex.remove(oldPhone);
+                    }
+
                     contact.setPhoneNumbers(newPhoneNumbers);
+
+                    for (String newPhone : newPhones) {
+                        phoneIndex.put(newPhone, IDTarget);
+                    }
                 }
             }
         }
@@ -412,36 +423,37 @@ public class PhonebookSet {
             case "1":
                 String normalizedSearch = searchText.replaceAll("\\D", "");
 
-                if (normalizedSearch.isEmpty()) {
+                if (!isValidPhoneNumber(searchText)) {
                     System.out.println("Please enter a valid phone number.");
                     return;
                 }
 
-                for (Node contact : phonebook.values()) {
-                    for (String phone : contact.getPhoneNumbers()) {
-                        if (phone.replaceAll("\\D", "").equals(normalizedSearch)) {
-                            results.add(contact);
-                            break;
-                        }
+                Integer matchingID = phoneIndex.get(normalizedSearch);
+
+                if (matchingID != null) {
+                    Node matchingContact = phonebook.get(matchingID);
+
+                    if (matchingContact != null) {
+                        results.add(matchingContact);
                     }
                 }
                 break;
 
             case "2":
-                String prefix = searchText.toLowerCase();
+                String prefix = searchText.toLowerCase(Locale.ROOT);
 
                 for (Node contact : phonebook.values()) {
-                    if (contact.getName().toLowerCase().startsWith(prefix)) {
+                    if (contact.getName().toLowerCase(Locale.ROOT).startsWith(prefix)) {
                         results.add(contact);
                     }
                 }
                 break;
 
             case "3":
-                String keyword = searchText.toLowerCase();
+                String keyword = searchText.toLowerCase(Locale.ROOT);
 
                 for (Node contact : phonebook.values()) {
-                    if (contact.getName().toLowerCase().contains(keyword)) {
+                    if (contact.getName().toLowerCase(Locale.ROOT).contains(keyword)) {
                         results.add(contact);
                     }
                 }
@@ -567,7 +579,14 @@ public class PhonebookSet {
     private int compareContacts(Node first, Node second, int sortType) {
 
         if (sortType == 1) {
-            return first.getName().compareToIgnoreCase(second.getName());
+            int nameComparison =
+                    first.getName().compareToIgnoreCase(second.getName());
+
+            if (nameComparison != 0) {
+                return nameComparison;
+            }
+
+            return Integer.compare(first.getContactID(), second.getContactID());
         }
 
         String firstPhone = first.getPhoneNumbers().get(0)
@@ -582,7 +601,14 @@ public class PhonebookSet {
             return phoneComparison;
         }
 
-        return first.getName().compareToIgnoreCase(second.getName());
+        int nameComparison =
+                first.getName().compareToIgnoreCase(second.getName());
+
+        if (nameComparison != 0) {
+            return nameComparison;
+        }
+
+        return Integer.compare(first.getContactID(), second.getContactID());
     }
 
     // Displays a list of contacts.
@@ -613,7 +639,12 @@ public class PhonebookSet {
             return false;
         }
 
-        phonebook.remove(IDTarget);
+        Node removed = phonebook.remove(IDTarget);
+
+        for (String phone : removed.getPhoneNumbers()) {
+            phoneIndex.remove(phone.replaceAll("\\D", ""));
+        }
+
         return true;
     }
 
@@ -675,18 +706,7 @@ public class PhonebookSet {
                         break;
                     }
 
-                    boolean alreadyUsed = false;
-                    for (Node existing : phonebook.values()) {
-                        for (String existingPhone : existing.getPhoneNumbers()) {
-                            if (normalized.equals(existingPhone.replaceAll("\\D", ""))) {
-                                alreadyUsed = true;
-                                break;
-                            }
-                        }
-                        if (alreadyUsed) {
-                            break;
-                        }
-                    }
+                    boolean alreadyUsed = phoneIndex.containsKey(normalized);
 
                     if (alreadyUsed) {
                         phoneProblem = "That phone number already belongs to another contact: "
@@ -823,7 +843,7 @@ public class PhonebookSet {
 
                 case 1:
                     int numberOfAddedContacts =
-                        phonebook.loadContactsFromFile("input.txt");
+                        phonebook.loadContactsFromFile("data/contacts.txt");
 
                     System.out.println(
                         numberOfAddedContacts > 0
