@@ -68,4 +68,4 @@ The first Maven run may need an internet connection to download Maven and JUnit 
 
 ## Generative-AI disclosure
 
-OpenAI ChatGPT was used to assist with debugging, reviewing the assignment requirements, proposing test cases, and drafting documentation. The team is responsible for reviewing the generated suggestions, running the application and tests, and verifying all submitted code and claims. Update this disclosure if other tools, tutorials, external code, or datasets are used.
+OpenAI ChatGPT was used to assist with debugging, reviewing the assignment requirements, proposing test cases, and drafting documentation. The team is responsible for reviewing the generated suggestions, running the application and tests, and verifying all submitted code and claims. 
