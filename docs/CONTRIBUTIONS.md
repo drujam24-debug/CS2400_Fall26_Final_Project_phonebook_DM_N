@@ -25,8 +25,6 @@
 
 We ran `mvn clean test` on 2026-12-06 with Java 25.0.5.0.2 and Maven 3.10.0. The run completed successfully with 22 tests, 0 failures, 0 errors, and 0 skips.
 
-We have been preparing to explain the complete design, including the contact model, both hash maps, merge sort, phone normalization, index consistency, and persistence.
-
 ## Tool disclosure
 
 OpenAI ChatGPT assisted with code review, debugging, test design, and documentation drafting. The team reviewed the proposed changes and is responsible for testing and understanding the submitted implementation. Add any other tools or external resources used by either member.
